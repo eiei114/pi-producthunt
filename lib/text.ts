@@ -3,6 +3,7 @@ const HTML_TOKEN_PATTERN = /<br\s*\/?>|<[^>]+>|&(?:amp|lt|gt|quot|#39);/gi;
 export function stripHtml(text: string): string {
   return text.replace(HTML_TOKEN_PATTERN, (token) => {
     if (token.slice(1, 3).toLowerCase() === "br") return "\n";
+    if (/^<\/p\s*>$/i.test(token)) return "\n";
     if (token.startsWith("<")) return "";
     switch (token) {
       case "&amp;": return "&";

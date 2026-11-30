@@ -14,7 +14,12 @@ const { stripHtml, truncateSingleLine } = await import("../lib/text.ts");
 
 test("stripHtml decodes entities and preserves line breaks from br tags", () => {
   assert.equal(stripHtml("Great<br>tool &amp; launch"), "Great\ntool & launch");
+  assert.equal(stripHtml("A<BR />B &lt; &gt; &quot; &#39;"), "A\nB < > \" '");
   assert.equal(stripHtml("<p>Hello</p>"), "Hello");
+});
+
+test("stripHtml separates adjacent paragraphs without splitting inline-formatted words", () => {
+  assert.equal(stripHtml("<p>Looks use<strong>ful</strong></P ><p>Pricing details</p>"), "Looks useful\nPricing details");
 });
 
 test("truncateSingleLine collapses whitespace and adds ellipsis", () => {
@@ -160,6 +165,12 @@ test("analyzeCommentSignals normalizes HTML escaping like the other seams", () =
   assert.equal(analysis.kind, classifyCommentText("great what is the pricing?"));
   assert.equal(analysis.kind, "pricing");
   assert.equal(analysis.weight, commentSignalWeight(comments[0]));
+});
+
+test("analyzeCommentSignals recognizes a pricing word at the start of a second paragraph", () => {
+  const comment = { id: "c1", body: "<p>Looks useful</p><p>Pri<em>cing</em> details</p>", user: { name: "User" } };
+
+  assert.equal(classifyComments([comment]), "pricing");
 });
 
 test("commentSignalWeight classifies one comment through the shared normalizer and classifier", () => {
