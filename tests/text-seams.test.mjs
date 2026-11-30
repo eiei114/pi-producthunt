@@ -173,6 +173,14 @@ test("analyzeCommentSignals recognizes a pricing word at the start of a second p
   assert.equal(classifyComments([comment]), "pricing");
 });
 
+test("comment signals recognize 'need this' across a paragraph boundary", () => {
+  const comment = { id: "c1", body: "<p>need </p><p>this</p>", user: { name: "Synthetic" } };
+
+  assert.equal(classifyComments([comment]), "positive");
+  assert.equal(commentSignalWeight(comment), 2);
+  assert.equal(classifyCommentText("needthis"), "none");
+});
+
 test("commentSignalWeight classifies one comment through the shared normalizer and classifier", () => {
   // The set-level helpers share one pass; the single-comment helper is not part
   // of that pass, but it must still reuse the same normalization and priority

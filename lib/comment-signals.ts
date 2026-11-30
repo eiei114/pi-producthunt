@@ -19,7 +19,7 @@ const SIGNAL_WEIGHTS: Record<CommentSignalKind, number> = {
 };
 
 const PRICING_PATTERN = /\b(pricing|price|cost|subscription|plan)s?\b/;
-const POSITIVE_PATTERN = /\b(love|great|awesome|interested|need this|useful)\b/;
+const POSITIVE_PATTERN = /\b(love|great|awesome|interested|need\s+this|useful)\b/;
 const QUESTION_PATTERN = /\b(question|how|when|support)\b|\?/;
 
 interface CommentSignalAnalysis {
