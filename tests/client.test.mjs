@@ -307,3 +307,60 @@ test("researchTopic fetches comments in bounded batches without changing result 
     else process.env.PRODUCTHUNT_ACCESS_TOKEN = previousToken;
   }
 });
+
+test("researchTopic propagates cancellation and never starts a later comment batch", async () => {
+  const previousToken = process.env.PRODUCTHUNT_ACCESS_TOKEN;
+  process.env.PRODUCTHUNT_ACCESS_TOKEN = "test-token";
+
+  const controller = new AbortController();
+  const posts = Array.from({ length: 12 }, (_, index) => ({
+    id: `id-${index}`,
+    slug: `post-${index}`,
+    name: `Product ${index}`,
+    topics: { edges: [] },
+  }));
+  const requestedSlugs = [];
+
+  try {
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      if (request.query.includes("ProductHuntSearchPosts")) {
+        return response({ data: { posts: { edges: posts.map((node) => ({ node })) } } });
+      }
+
+      if (request.query.includes("ProductHuntPostComments")) {
+        const slug = request.variables.postSlug;
+        requestedSlugs.push(slug);
+        if (slug === "post-3") controller.abort();
+
+        return new Promise((_resolve, reject) => {
+          const signal = init.signal;
+          const fail = () =>
+            reject(signal?.reason instanceof Error ? signal.reason : new DOMException("The operation was aborted.", "AbortError"));
+          if (signal?.aborted) {
+            fail();
+            return;
+          }
+          signal?.addEventListener("abort", fail, { once: true });
+        });
+      }
+
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { researchTopic } = await import("../lib/client.ts");
+
+      await assert.rejects(
+        researchTopic({ query: "product", limit: 12, searchPool: 12, commentsPerPost: 1 }, { signal: controller.signal }),
+        (error) => {
+          assert.equal(error.name, "AbortError", "research rejects with the cancellation rather than partial results");
+          return true;
+        },
+      );
+
+      assert.deepEqual(requestedSlugs.sort(), ["post-0", "post-1", "post-2", "post-3"], "no later comment batch starts");
+    });
+  } finally {
+    if (previousToken === undefined) delete process.env.PRODUCTHUNT_ACCESS_TOKEN;
+    else process.env.PRODUCTHUNT_ACCESS_TOKEN = previousToken;
+  }
+});

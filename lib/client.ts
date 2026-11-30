@@ -201,13 +201,15 @@ export async function researchTopic(
   const enriched: ResearchTopicResult["posts"] = [];
 
   for (let start = 0; start < posts.posts.length; start += COMMENT_REQUEST_CONCURRENCY) {
+    throwIfCancelled(options.signal);
     const batch = posts.posts.slice(start, start + COMMENT_REQUEST_CONCURRENCY);
     const results = await Promise.all(
       batch.map(async (post) => {
         try {
           const comments = await getPostComments({ ref: post.slug, limit: commentsPerPost }, options);
           return { ...post, comments: comments.comments };
-        } catch {
+        } catch (error) {
+          if (isCancellation(error, options.signal)) throw error;
           return post;
         }
       }),
@@ -261,6 +263,16 @@ function cleanTopics(connection?: GraphQLConnection<RawTopic>): TopicSummary[] {
 
 function cleanMaker(raw: RawMaker): MakerSummary {
   return { id: raw.id, name: raw.name, username: raw.username };
+}
+
+function isCancellation(error: unknown, signal: AbortSignal | undefined): boolean {
+  if (signal?.aborted) return true;
+  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError";
+}
+
+function throwIfCancelled(signal: AbortSignal | undefined): void {
+  if (!signal?.aborted) return;
+  throw signal.reason instanceof Error ? signal.reason : new DOMException("The operation was aborted.", "AbortError");
 }
 
 function clampLimit(value: number | undefined, fallback: number, max: number): number {
