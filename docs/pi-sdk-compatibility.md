@@ -1,11 +1,11 @@
-## Pi SDK 1.5.0 compatibility
+## Pi SDK 1.6.0 compatibility
 
 This package is verified against the frozen Pi SDK versions:
 
-- `@earendil-works/pi-agent-core`: `1.5.0`
-- `@earendil-works/pi-ai`: `1.5.0`
-- `@earendil-works/pi-coding-agent`: `1.5.0`
-- `@earendil-works/pi-tui`: `1.5.0`
+- `@earendil-works/pi-agent-core`: `1.6.0`
+- `@earendil-works/pi-ai`: `1.6.0`
+- `@earendil-works/pi-coding-agent`: `1.6.0`
+- `@earendil-works/pi-tui`: `1.6.0`
 
 These are exact development/test pins. Public peer dependency ranges remain
 `*`, preserving the package's existing install compatibility policy.
@@ -20,6 +20,16 @@ merged at `4b0554151161eae665aa2cdc845a2d7df40e4781`) documents Pi 1.2.0's
 This extension does not register that event, so no API migration is needed.
 The other startup/theme changes noted by the baseline do not affect this
 package's APIs.
+
+The [Pi 1.6.0 release notes](https://github.com/earendil-works/pi/releases/tag/v1.6.0)
+change extension components so `render()` returns `readonly string[]` and
+`Container` returns the same cached array while its children are unchanged;
+extensions that modify render output in place (including `super.render()` in a
+`Container` subclass or an embedded component's output) must copy it first.
+This package registers tools and commands only, implements no extension
+component and no `Container` subclass, and never calls or mutates `render()`, so
+the change needs no migration. Its `pi-tui` dev pin is used for the exact-version
+smoke check, not at runtime.
 
 The [Pi 1.5.0 release notes](https://github.com/earendil-works/pi/releases/tag/v1.5.0)
 move tool argument validation to `@earendil-works/pi-schema`, so TypeBox
