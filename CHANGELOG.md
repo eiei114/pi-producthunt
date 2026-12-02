@@ -6,6 +6,10 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+### Fixed
+
+- Stop Product Hunt topic research enrichment when the request is cancelled, instead of swallowing the abort and returning apparently complete results while later comment batches keep running.
+
 ## [0.3.16] - 2026-11-20
 
 ### Changed
