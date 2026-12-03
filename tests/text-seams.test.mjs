@@ -11,6 +11,7 @@ const {
 } = await import("../lib/comment-signals.ts");
 const { formatLaunchDate, formatLaunchTiming } = await import("../lib/launch-timing.ts");
 const { stripHtml, truncateSingleLine } = await import("../lib/text.ts");
+const { formatPostList, truncateMarkdown } = await import("../lib/format.ts");
 
 test("stripHtml decodes entities and preserves line breaks from br tags", () => {
   assert.equal(stripHtml("Great<br>tool &amp; launch"), "Great\ntool & launch");
@@ -41,6 +42,51 @@ test("truncateSingleLine keeps an emoji that fits before the ellipsis", () => {
   assert.equal(result.isWellFormed(), true);
   assert.equal(result, "A🚀…");
   assert.equal(result.length, maxChars);
+});
+
+test("truncateMarkdown backs off when the cutoff splits an emoji", () => {
+  // Cover a slice-splitting index and an index one unit late: the emoji
+  // straddles units 1-2 in "A🚀BC" and units 2-3 in "AB🚀C".
+  for (const markdown of ["A🚀BC", "AB🚀C"]) {
+    const maxChars = markdown.indexOf("🚀") + 1;
+    const result = truncateMarkdown(markdown, maxChars);
+    assert.equal(result.isWellFormed(), true, markdown);
+    const prefix = markdown.slice(0, maxChars - 1);
+    assert.equal(result, `${prefix}\n\n[Truncated: ${markdown.length - maxChars} chars omitted]`);
+  }
+});
+
+test("truncateMarkdown keeps an emoji that ends exactly at maxChars", () => {
+  const result = truncateMarkdown("A🚀BC", 3);
+  assert.equal(result.isWellFormed(), true);
+  assert.equal(result, "A🚀\n\n[Truncated: 2 chars omitted]");
+});
+
+test("truncateMarkdown does not move the cutoff at a code-point boundary", () => {
+  const result = truncateMarkdown("ABC🚀D", 3);
+  assert.equal(result.isWellFormed(), true);
+  assert.equal(result, "ABC\n\n[Truncated: 3 chars omitted]");
+});
+
+test("truncateMarkdown keeps the ASCII budget and omitted count unchanged", () => {
+  const markdown = "abcdefghijklmnopqrstuvwxyz";
+  const maxChars = 10;
+  const result = truncateMarkdown(markdown, maxChars);
+  assert.equal(result, "abcdefghij\n\n[Truncated: 16 chars omitted]");
+  assert.equal(result.slice(0, maxChars), markdown.slice(0, maxChars));
+});
+
+test("formatPostList stays well-formed when a small budget cuts an emoji tagline", () => {
+  const markdown = formatPostList("Today", {
+    posts: [
+      { id: "p1", name: "Rocket", slug: "rocket", tagline: "Ship faster 🚀", topics: [] },
+    ],
+  });
+  const maxChars = markdown.indexOf("🚀") + 1;
+  const result = truncateMarkdown(markdown, maxChars);
+  assert.equal(result.isWellFormed(), true);
+  assert.ok(result.startsWith(markdown.slice(0, maxChars - 1)));
+  assert.ok(result.includes(`[Truncated: ${markdown.length - maxChars} chars omitted]`));
 });
 
 test("formatLaunchDate accepts ISO timestamps and rejects invalid values", () => {

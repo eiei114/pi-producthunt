@@ -199,7 +199,14 @@ export function formatWatchlistSection(entries: WatchlistEntry[], query?: string
 
 export function truncateMarkdown(markdown: string, maxChars = DEFAULT_MAX_CHARS): string {
   if (markdown.length <= maxChars) return markdown;
-  return `${markdown.slice(0, maxChars)}\n\n[Truncated: ${markdown.length - maxChars} chars omitted]`;
+  let end = maxChars;
+  const before = markdown.charCodeAt(end - 1);
+  const after = markdown.charCodeAt(end);
+  // Move the cutoff before the pair if it falls between its UTF-16 code units.
+  if (before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff) {
+    end -= 1;
+  }
+  return `${markdown.slice(0, end)}\n\n[Truncated: ${markdown.length - maxChars} chars omitted]`;
 }
 
 function formatPostHeadline(post: PostListItem): string {
