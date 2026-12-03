@@ -6,9 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.17] - 2026-12-03
+
 ### Fixed
 
 - Stop Product Hunt topic research enrichment when the request is cancelled, instead of swallowing the abort and returning apparently complete results while later comment batches keep running.
+- Keep truncated Product Hunt output well-formed: `truncateMarkdown` no longer cuts between the two UTF-16 units of an emoji, so a truncated digest, post list, comment or watchlist never shows a lone surrogate instead of the character it intended to keep.
 
 ## [0.3.16] - 2026-11-20
 
