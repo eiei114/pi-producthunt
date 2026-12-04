@@ -39,7 +39,7 @@ pi install npm:pi-producthunt
 Pin a specific version when you want reproducible installs:
 
 ```bash
-pi install npm:pi-producthunt@0.3.17
+pi install npm:pi-producthunt@0.3.18
 ```
 
 Install into the current project instead of your user Pi settings:
@@ -173,6 +173,8 @@ Example flows:
 /producthunt:watchlist  # asks for a topic and returns a compact revisit list
 /producthunt:cards      # asks for a topic and returns paste-ready product cards
 ```
+
+A custom digest date must be a real calendar date in `YYYY-MM-DD` form. Impossible dates such as `2026-02-30` are rejected with `Invalid date.` instead of reading another day's launches.
 
 ## Agent tools
 
