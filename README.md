@@ -174,6 +174,8 @@ Example flows:
 /producthunt:cards      # asks for a topic and returns paste-ready product cards
 ```
 
+A custom digest date must be a real calendar date in `YYYY-MM-DD` form. Impossible dates such as `2026-02-30` are rejected with `Invalid date.` instead of reading another day's launches.
+
 ## Agent tools
 
 Agents can call these typed tools directly:
