@@ -1,3 +1,5 @@
+import { isRealCalendarDate } from "./launch-timing.ts";
+
 export interface PostIdentifier {
   id?: string;
   slug?: string;
@@ -35,6 +37,7 @@ export function dateRangeForDay(date: string): { postedAfter: string; postedBefo
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error("Date must use YYYY-MM-DD format.");
   }
+  if (!isRealCalendarDate(date)) throw new Error("Invalid date.");
 
   const start = new Date(`${date}T00:00:00.000Z`);
   if (Number.isNaN(start.getTime())) throw new Error("Invalid date.");

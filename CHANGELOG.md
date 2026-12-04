@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.18] - 2026-12-04
+
+### Fixed
+
+- Reject impossible calendar dates such as `2026-02-30` or `2023-02-29` in `dateRangeForDay`, so the digest command and the `date` parameter of `producthunt_get_posts`/`producthunt_digest` fail with `Invalid date.` instead of silently querying a shifted day. The calendar check is shared with `formatLaunchDate`.
+
 ## [0.3.17] - 2026-12-03
 
 ### Fixed
