@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.19] - 2026-12-05
+
+### Changed
+
+- Rewrite the README Release section to the repository's actual manual-dispatch flow. It no longer teaches `npm version patch` plus `git push`: bump `package.json` and `CHANGELOG.md` in a pull request, merge it to `main`, then run **Auto Release** on `main` for the tag and GitHub Release, then separately run **Publish to npm** with that tag as `ref`. Merging publishes nothing.
+
 ## [0.3.18] - 2026-12-04
 
 ### Fixed
