@@ -404,12 +404,16 @@ test("buildDigest rejects when the signal is already aborted", async () => {
 
     await withMockedFetch(async (_url, init) => {
       const request = JSON.parse(init.body);
-      if (request.query.includes("ProductHuntPostComments")) commentRequests += 1;
-      const signal = init.signal;
-      if (signal?.aborted) {
-        throw signal.reason instanceof Error ? signal.reason : new DOMException("The operation was aborted.", "AbortError");
+      // The post list resolves even though the signal is aborted, so only buildDigest's own loop
+      // guard can stop the run: nothing else would keep it from requesting comments.
+      if (request.query.includes("ProductHuntPosts")) return postsResponse(digestPosts(3));
+      if (request.query.includes("ProductHuntPostComments")) {
+        commentRequests += 1;
+        throw init.signal?.reason instanceof Error
+          ? init.signal.reason
+          : new DOMException("The operation was aborted.", "AbortError");
       }
-      return postsResponse(digestPosts(3));
+      throw new Error("Unexpected Product Hunt query");
     }, async () => {
       const { buildDigest } = await import("../extensions/index.ts");
 
