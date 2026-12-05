@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.22] - 2026-12-05
+
+### Fixed
+
+- Bound Product Hunt GraphQL requests with a deadline: `executeProductHuntGraphQL` now races the whole call — the `fetch` wait and the body read — against `PRODUCTHUNT_REQUEST_TIMEOUT_MS` (15 s), combined with any caller signal through `AbortSignal.any`. An endpoint that accepts the connection and then stalls fails with `Product Hunt request timed out after 15000ms` instead of hanging `/producthunt:status`, `research` and `digest` with no output, and keeps the status and rate-limit fields when the response headers already arrived. A caller-provided abort still wins and keeps its own reason.
+
 ## [0.3.21] - 2026-12-05
 
 ### Fixed
