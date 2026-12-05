@@ -364,3 +364,199 @@ test("researchTopic propagates cancellation and never starts a later comment bat
     else process.env.PRODUCTHUNT_ACCESS_TOKEN = previousToken;
   }
 });
+
+const digestPosts = (count) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `id-${index}`,
+    slug: `post-${index}`,
+    name: `Product ${index}`,
+    topics: { edges: [] },
+  }));
+
+const commentsResponse = (body) =>
+  response({
+    data: {
+      post: {
+        id: "id",
+        slug: "slug",
+        name: "Name",
+        comments: { edges: [{ node: { id: "comment-1", body } }] },
+      },
+    },
+  });
+
+async function withDigestToken(run) {
+  const previousToken = process.env.PRODUCTHUNT_ACCESS_TOKEN;
+  process.env.PRODUCTHUNT_ACCESS_TOKEN = "test-token";
+  try {
+    await run();
+  } finally {
+    if (previousToken === undefined) delete process.env.PRODUCTHUNT_ACCESS_TOKEN;
+    else process.env.PRODUCTHUNT_ACCESS_TOKEN = previousToken;
+  }
+}
+
+test("buildDigest rejects when the signal is already aborted", async () => {
+  await withDigestToken(async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let commentRequests = 0;
+
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      // The post list resolves even though the signal is aborted, so only buildDigest's own loop
+      // guard can stop the run: nothing else would keep it from requesting comments.
+      if (request.query.includes("ProductHuntPosts")) return postsResponse(digestPosts(3));
+      if (request.query.includes("ProductHuntPostComments")) {
+        commentRequests += 1;
+        throw init.signal?.reason instanceof Error
+          ? init.signal.reason
+          : new DOMException("The operation was aborted.", "AbortError");
+      }
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { buildDigest } = await import("../extensions/index.ts");
+
+      await assert.rejects(
+        buildDigest("2026-12-05", 3, 2, controller.signal),
+        (error) => {
+          assert.equal(error.name, "AbortError", "digest rejects with the cancellation rather than partial results");
+          return true;
+        },
+      );
+      assert.equal(commentRequests, 0, "no comment request is issued after cancellation");
+    });
+  });
+});
+
+test("buildDigest propagates an abort raised during a comment request and issues no further comment requests", async () => {
+  await withDigestToken(async () => {
+    const controller = new AbortController();
+    const requestedSlugs = [];
+
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      if (request.query.includes("ProductHuntPosts")) {
+        return postsResponse(digestPosts(6));
+      }
+
+      if (request.query.includes("ProductHuntPostComments")) {
+        const slug = request.variables.postSlug;
+        requestedSlugs.push(slug);
+        if (slug === "post-1") {
+          controller.abort();
+          return new Promise((_resolve, reject) => {
+            const signal = init.signal;
+            const fail = () =>
+              reject(signal?.reason instanceof Error ? signal.reason : new DOMException("The operation was aborted.", "AbortError"));
+            if (signal?.aborted) {
+              fail();
+              return;
+            }
+            signal?.addEventListener("abort", fail, { once: true });
+          });
+        }
+        return commentsResponse("Useful feedback");
+      }
+
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { buildDigest } = await import("../extensions/index.ts");
+
+      await assert.rejects(
+        buildDigest("2026-12-05", 6, 2, controller.signal),
+        (error) => {
+          assert.equal(error.name, "AbortError", "digest rejects with the cancellation rather than partial results");
+          return true;
+        },
+      );
+      assert.deepEqual(requestedSlugs, ["post-0", "post-1"], "no further comment request is issued after the abort");
+    });
+  });
+});
+
+test("buildDigest stops before the next post when the signal aborts during a successful comment request", async () => {
+  await withDigestToken(async () => {
+    const controller = new AbortController();
+    const requestedSlugs = [];
+
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      if (request.query.includes("ProductHuntPosts")) {
+        return postsResponse(digestPosts(4));
+      }
+
+      if (request.query.includes("ProductHuntPostComments")) {
+        const slug = request.variables.postSlug;
+        requestedSlugs.push(slug);
+        if (slug === "post-1") controller.abort();
+        return commentsResponse("Useful feedback");
+      }
+
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { buildDigest } = await import("../extensions/index.ts");
+
+      await assert.rejects(
+        buildDigest("2026-12-05", 4, 2, controller.signal),
+        (error) => {
+          assert.equal(error.name, "AbortError", "the loop guard rejects even when the in-flight request resolved");
+          return true;
+        },
+      );
+      assert.deepEqual(requestedSlugs, ["post-0", "post-1"], "no further comment request is issued after the abort");
+    });
+  });
+});
+
+test("buildDigest keeps a post without comments on an ordinary per-post failure", async () => {
+  await withDigestToken(async () => {
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      if (request.query.includes("ProductHuntPosts")) {
+        return postsResponse(digestPosts(3));
+      }
+
+      if (request.query.includes("ProductHuntPostComments")) {
+        if (request.variables.postSlug === "post-1") {
+          return response({ errors: [{ message: "Comments unavailable." }] }, 500);
+        }
+        return commentsResponse("Useful feedback");
+      }
+
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { buildDigest } = await import("../extensions/index.ts");
+      const result = await buildDigest("2026-12-05", 3, 2, undefined);
+
+      assert.deepEqual(result.posts.map((post) => post.slug), ["post-0", "post-1", "post-2"]);
+      assert.equal(result.posts[1].comments, undefined, "the failed post is kept without comments");
+      assert.deepEqual(result.posts[0].comments?.map((comment) => comment.body), ["Useful feedback"]);
+      assert.deepEqual(result.posts[2].comments?.map((comment) => comment.body), ["Useful feedback"]);
+    });
+  });
+});
+
+test("buildDigest returns posts untouched and issues no comment requests when commentsPerPost <= 0", async () => {
+  await withDigestToken(async () => {
+    let commentRequests = 0;
+
+    await withMockedFetch(async (_url, init) => {
+      const request = JSON.parse(init.body);
+      if (request.query.includes("ProductHuntPosts")) {
+        return postsResponse(digestPosts(3));
+      }
+      if (request.query.includes("ProductHuntPostComments")) {
+        commentRequests += 1;
+      }
+      throw new Error("Unexpected Product Hunt query");
+    }, async () => {
+      const { buildDigest } = await import("../extensions/index.ts");
+      const result = await buildDigest("2026-12-05", 3, 0, undefined);
+
+      assert.deepEqual(result.posts.map((post) => post.slug), ["post-0", "post-1", "post-2"]);
+      assert.ok(result.posts.every((post) => post.comments === undefined));
+      assert.equal(commentRequests, 0);
+    });
+  });
+});
