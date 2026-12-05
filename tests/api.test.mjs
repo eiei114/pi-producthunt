@@ -3,7 +3,7 @@ import test from "node:test";
 
 const originalFetch = globalThis.fetch;
 
-const { ProductHuntApiError, executeProductHuntGraphQL } = await import("../lib/api.ts");
+const { ProductHuntApiError, PRODUCTHUNT_REQUEST_TIMEOUT_MS, executeProductHuntGraphQL } = await import("../lib/api.ts");
 const { PRODUCTHUNT_GRAPHQL_ENDPOINT } = await import("../lib/config.ts");
 
 const TOKEN = "test-token.value_1";
@@ -59,6 +59,40 @@ async function captureApiError(response, options) {
   assert.ok(error instanceof ProductHuntApiError, `expected ProductHuntApiError, got ${error?.name ?? "no error"}`);
   assert.equal(error.name, "ProductHuntApiError");
   return error;
+}
+
+const neverSettles = () => new Promise(() => {});
+
+async function runUntilDeadline(t, respond, options = { token: TOKEN }, beforeTick) {
+  let request;
+  let result;
+  let error;
+
+  await withMockedFetch(async (url, init) => {
+    request = { url, init };
+    return respond(url, init);
+  }, async () => {
+    const pending = executeProductHuntGraphQL(QUERY, VARIABLES, options);
+    if (beforeTick) await beforeTick;
+    t.mock.timers.tick(PRODUCTHUNT_REQUEST_TIMEOUT_MS);
+    try {
+      result = await pending;
+    } catch (caught) {
+      error = caught;
+    }
+  });
+
+  assert.equal(globalThis.fetch, originalFetch, "fetch is restored before assertions run");
+  return { request, result, error };
+}
+
+function assertTimeoutError(error, { status, rateLimit }) {
+  assert.ok(error instanceof ProductHuntApiError, `expected ProductHuntApiError, got ${error?.name ?? "no error"}`);
+  assert.equal(error.message, `Product Hunt request timed out after ${PRODUCTHUNT_REQUEST_TIMEOUT_MS}ms`);
+  assert.equal(error.message.includes(TOKEN), false, "the timeout message leaks the token");
+  assert.equal(error.status, status);
+  assert.deepEqual(error.rateLimit, rateLimit);
+  assert.equal(error.graphQLErrors, undefined);
 }
 
 test("executeProductHuntGraphQL posts the query and returns data with rate limit headers", async () => {
@@ -186,6 +220,83 @@ test("executeProductHuntGraphQL redacts the token echoed in GraphQL error messag
     assert.equal(error.message.includes(TOKEN), false, `HTTP ${status} leaks the token`);
     assert.equal(error.message, "unauthorized: Bearer [REDACTED] is invalid for [REDACTED]");
   }
+});
+
+test("executeProductHuntGraphQL rejects with the deadline when fetch never settles", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { request, result, error } = await runUntilDeadline(t, async () => neverSettles());
+
+  assert.equal(result, undefined);
+  assert.ok(request.init.signal instanceof AbortSignal, "the deadline is wired into the fetch signal");
+  assertTimeoutError(error, { status: undefined, rateLimit: undefined });
+});
+
+test("executeProductHuntGraphQL rejects with the deadline when the body read never settles", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let bodyReadStarted;
+  const bodyRead = new Promise((resolve) => {
+    bodyReadStarted = resolve;
+  });
+  const stalled = jsonResponse({ data: DATA }, { status: 503, headers: RATE_LIMIT_HEADERS });
+  stalled.text = () => {
+    bodyReadStarted();
+    return neverSettles();
+  };
+
+  const { result, error } = await runUntilDeadline(t, async () => stalled, { token: TOKEN }, bodyRead);
+
+  assert.equal(result, undefined);
+  assertTimeoutError(error, { status: 503, rateLimit: RATE_LIMIT });
+});
+
+test("executeProductHuntGraphQL keeps the caller abort reason instead of the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const controller = new AbortController();
+  const reason = new Error("research cancelled by the user");
+  let error;
+
+  await withMockedFetch(async () => neverSettles(), async () => {
+    const pending = executeProductHuntGraphQL(QUERY, VARIABLES, { token: TOKEN, signal: controller.signal });
+    t.mock.timers.tick(PRODUCTHUNT_REQUEST_TIMEOUT_MS - 1);
+    controller.abort(reason);
+    try {
+      await pending;
+    } catch (caught) {
+      error = caught;
+    }
+    t.mock.timers.tick(PRODUCTHUNT_REQUEST_TIMEOUT_MS);
+  });
+
+  assert.equal(error, reason, "the caller abort wins over the deadline");
+  assert.equal(globalThis.fetch, originalFetch);
+});
+
+test("executeProductHuntGraphQL resolves a response that lands before the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let deliver;
+  const pendingResponse = new Promise((resolve) => {
+    deliver = resolve;
+  });
+  let result;
+  let error;
+
+  await withMockedFetch(async () => pendingResponse, async () => {
+    const pending = executeProductHuntGraphQL(QUERY, VARIABLES, { token: TOKEN });
+    t.mock.timers.tick(PRODUCTHUNT_REQUEST_TIMEOUT_MS - 1);
+    deliver(jsonResponse({ data: DATA }, { headers: RATE_LIMIT_HEADERS }));
+    try {
+      result = await pending;
+    } catch (caught) {
+      error = caught;
+    }
+    // The deadline timer is cleared, so passing it afterwards starts no late activity.
+    t.mock.timers.tick(PRODUCTHUNT_REQUEST_TIMEOUT_MS);
+  });
+
+  assert.equal(error, undefined);
+  assert.deepEqual(result.data, DATA);
+  assert.deepEqual(result.rateLimit, RATE_LIMIT);
+  assert.equal(globalThis.fetch, originalFetch);
 });
 
 test("withMockedFetch restores globalThis.fetch when a case throws", async () => {
