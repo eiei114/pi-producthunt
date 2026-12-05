@@ -23,6 +23,40 @@ test("stripHtml separates adjacent paragraphs without splitting inline-formatted
   assert.equal(stripHtml("<p>Looks use<strong>ful</strong></P ><p>Pricing details</p>"), "Looks useful\nPricing details");
 });
 
+test("stripHtml decodes the named entities Product Hunt emits", () => {
+  assert.equal(stripHtml("Ship &amp; faster &mdash; today"), "Ship & faster — today");
+  assert.equal(
+    stripHtml("a&nbsp;b &ndash; c &hellip; &apos;d&rarr;e &middot; f"),
+    "a\u00a0b – c … 'd→e · f",
+  );
+});
+
+test("stripHtml decodes decimal and hex numeric references", () => {
+  assert.equal(stripHtml("Ship&#x27;s &#39;ok&#39; &#8212; go"), "Ship's 'ok' — go");
+});
+
+test("stripHtml decodes mixed-case hex references and keeps emoji output well-formed", () => {
+  const result = stripHtml("Launch &#X1F680; now");
+  assert.equal(result, "Launch 🚀 now");
+  assert.equal(result.isWellFormed(), true);
+  const truncated = truncateSingleLine(result, 9);
+  assert.equal(truncated.isWellFormed(), true);
+  assert.equal(truncated, "Launch …");
+});
+
+test("stripHtml leaves out-of-range and surrogate numeric references verbatim", () => {
+  for (const reference of ["&#x110000;", "&#1114112;", "&#xD83D;", "&#55357;"]) {
+    const result = stripHtml(`ok ${reference} 🚀`);
+    assert.equal(result, `ok ${reference} 🚀`);
+    assert.equal(result.isWellFormed(), true);
+  }
+});
+
+test("stripHtml decodes entities in a single pass without double-decoding", () => {
+  assert.equal(stripHtml("&amp;lt;"), "&lt;");
+  assert.equal(stripHtml("&amp;#x27;"), "&#x27;");
+});
+
 test("truncateSingleLine collapses whitespace and adds ellipsis", () => {
   assert.equal(truncateSingleLine("  one   two  ", 20), "one two");
   assert.equal(truncateSingleLine("abcdefghijklmnopqrstuvwxyz", 10), "abcdefghi…");
