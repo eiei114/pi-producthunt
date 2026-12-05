@@ -10,7 +10,7 @@ This project follows semantic versioning.
 
 ### Fixed
 
-- Decode numeric HTML entities in Product Hunt comment text: `stripHtml` now decodes decimal and hex references (`&#39;`, `&#x27;`, `&#8212;`, …) plus the named subset Product Hunt emits (`&nbsp;`, `&mdash;`, `&ndash;`, `&hellip;`, `&apos;`, `&rarr;`, `&middot;`), so digest excerpts, comment reaction samples and product-card signal lines read as prose instead of raw escapes. Decoding stays a single pass (`&amp;lt;` remains `&lt;`), and out-of-range or surrogate code points are left verbatim so output stays well-formed.
+- Decode numeric HTML entities in Product Hunt comment text: `stripHtml` now decodes decimal and hex references (`&#39;`, `&#x27;`, `&#8212;`, …) plus the named subset Product Hunt emits (`&nbsp;`, `&mdash;`, `&ndash;`, `&hellip;`, `&apos;`, `&rarr;`, `&middot;`), so digest excerpts, comment reaction samples and product-card signal lines read as prose instead of raw escapes. Decoding stays a single pass (`&amp;lt;` remains `&lt;`), and NUL, out-of-range or surrogate code points are left verbatim so output stays well-formed.
 
 ## [0.3.20] - 2026-12-05
 

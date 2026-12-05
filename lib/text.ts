@@ -19,8 +19,9 @@ function decodeEntity(token: string): string {
   const body = token.slice(1, -1);
   if (body.startsWith("#")) {
     const codePoint = /^#x/i.test(body) ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-    // Leave out-of-range references and surrogates verbatim so output stays well-formed.
-    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return token;
+    // Leave NUL, out-of-range and surrogate references verbatim so output stays
+    // well-formed and no control character reaches digest or card text.
+    if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return token;
     return String.fromCodePoint(codePoint);
   }
   return NAMED_ENTITIES[body.toLowerCase()] ?? token;

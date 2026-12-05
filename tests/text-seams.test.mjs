@@ -44,8 +44,8 @@ test("stripHtml decodes mixed-case hex references and keeps emoji output well-fo
   assert.equal(truncated, "Launch …");
 });
 
-test("stripHtml leaves out-of-range and surrogate numeric references verbatim", () => {
-  for (const reference of ["&#x110000;", "&#1114112;", "&#xD83D;", "&#55357;"]) {
+test("stripHtml leaves out-of-range, surrogate and NUL numeric references verbatim", () => {
+  for (const reference of ["&#x110000;", "&#1114112;", "&#xD83D;", "&#55357;", "&#0;", "&#x0;"]) {
     const result = stripHtml(`ok ${reference} 🚀`);
     assert.equal(result, `ok ${reference} 🚀`);
     assert.equal(result.isWellFormed(), true);
