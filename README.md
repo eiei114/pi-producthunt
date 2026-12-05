@@ -39,7 +39,7 @@ pi install npm:pi-producthunt
 Pin a specific version when you want reproducible installs:
 
 ```bash
-pi install npm:pi-producthunt@0.3.18
+pi install npm:pi-producthunt@0.3.19
 ```
 
 Install into the current project instead of your user Pi settings:
@@ -230,12 +230,11 @@ npm run ci
 
 ## Release
 
-This package is set up for npm Trusted Publishing, so no `NPM_TOKEN` is required.
+This package uses npm Trusted Publishing, so no `NPM_TOKEN` is required. Merging to `main` releases nothing: the tag, GitHub Release, and npm publication are each started by a separate manual dispatch.
 
-```bash
-npm version patch
-git push
-```
+1. Open a PR that bumps `package.json` and updates `CHANGELOG.md`, then merge it to `main`. Do not run `npm version`: no tag is created from a workstation.
+2. From the Actions tab, run **Auto Release** on the `main` branch. It creates the `v<version>` tag and a GitHub Release, and skips the run when that tag already exists.
+3. Separately run **Publish to npm** with `ref` set to that tag. Only this explicit dispatch publishes to npm.
 
 See [`docs/release.md`](docs/release.md) for setup details.
 
