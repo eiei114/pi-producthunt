@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.20] - 2026-12-05
+
+### Fixed
+
+- Stop digest comment enrichment when the request is cancelled: `buildDigest` now reuses the shared `throwIfCancelled`/`isCancellation` helpers, so a cancelled `/producthunt:digest` rejects instead of swallowing the abort, returning posts without comments, and issuing further comment requests. Ordinary per-post comment failures still fall back to the post without comments.
+
 ## [0.3.19] - 2026-12-05
 
 ### Changed

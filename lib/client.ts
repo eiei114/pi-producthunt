@@ -265,12 +265,12 @@ function cleanMaker(raw: RawMaker): MakerSummary {
   return { id: raw.id, name: raw.name, username: raw.username };
 }
 
-function isCancellation(error: unknown, signal: AbortSignal | undefined): boolean {
+export function isCancellation(error: unknown, signal: AbortSignal | undefined): boolean {
   if (signal?.aborted) return true;
   return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError";
 }
 
-function throwIfCancelled(signal: AbortSignal | undefined): void {
+export function throwIfCancelled(signal: AbortSignal | undefined): void {
   if (!signal?.aborted) return;
   throw signal.reason instanceof Error ? signal.reason : new DOMException("The operation was aborted.", "AbortError");
 }

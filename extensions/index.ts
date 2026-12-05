@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { getPost, getPostComments, getPosts, researchTopic, searchPosts } from "../lib/client.ts";
+import { getPost, getPostComments, getPosts, isCancellation, researchTopic, searchPosts, throwIfCancelled } from "../lib/client.ts";
 import { getProductHuntAuthDiagnostics, validateProductHuntAccess } from "../lib/auth-diagnostics.ts";
 import { PRODUCTHUNT_TOKEN_ENV, clearStoredAccessToken, saveStoredAccessToken } from "../lib/config.ts";
 import { formatAuthStatusReport, formatComments, formatDigest, formatPostDetails, formatPostList, formatProductCards, formatResearch, formatTopicWatchlist } from "../lib/format.ts";
@@ -300,7 +300,7 @@ function registerCommands(pi: ExtensionAPI) {
   });
 }
 
-async function buildDigest(
+export async function buildDigest(
   date: string,
   limit: number,
   commentsPerPost: number,
@@ -310,6 +310,7 @@ async function buildDigest(
   const withComments: ResearchTopicResult["posts"] = [];
 
   for (const post of posts.posts) {
+    throwIfCancelled(signal);
     if (commentsPerPost <= 0) {
       withComments.push(post);
       continue;
@@ -318,7 +319,8 @@ async function buildDigest(
     try {
       const comments = await getPostComments({ ref: post.slug, limit: commentsPerPost }, { signal });
       withComments.push({ ...post, comments: comments.comments });
-    } catch {
+    } catch (error) {
+      if (isCancellation(error, signal)) throw error;
       withComments.push(post);
     }
   }
