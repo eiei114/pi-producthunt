@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.26] - 2026-12-10
+
+### Removed
+
+- Drop `docs/template-checklist.md` from the shipped docs. It was a bootstrap checklist for scaffolding a new Pi extension repo (Vault notes, repository name, GitHub About/topics, first issues), not documentation for using `pi-producthunt`, and it shipped in the npm tarball via the `docs/` package path. The smoke test's corrupted-checklist assertion now covers only `docs/release.md`.
+
 ## [0.3.25] - 2026-12-10
 
 ### Fixed

@@ -16,10 +16,6 @@ const publishWorkflow = await readFile(
 const examplesDoc = await readFile(new URL("../docs/examples.md", import.meta.url), "utf8");
 const releaseDoc = await readFile(new URL("../docs/release.md", import.meta.url), "utf8");
 const changelog = await readFile(new URL("../CHANGELOG.md", import.meta.url), "utf8");
-const templateChecklistDoc = await readFile(
-  new URL("../docs/template-checklist.md", import.meta.url),
-  "utf8",
-);
 const releasePipelineScript = await readFile(
   new URL("../scripts/check-release-pipeline.mjs", import.meta.url),
   "utf8",
@@ -217,7 +213,6 @@ test("check-release-pipeline uses shell-backed npm view on Windows", () => {
 test("release docs checklist lines are not corrupted with literal \\n", () => {
   const docsToCheck = [
     { name: "docs/release.md", content: releaseDoc },
-    { name: "docs/template-checklist.md", content: templateChecklistDoc },
   ];
 
   for (const { name, content } of docsToCheck) {
