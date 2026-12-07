@@ -203,11 +203,13 @@ producthunt_topic_watchlist({ query: "AI coding agent", limit: 5 })
 producthunt_research_product_cards({ query: "AI coding agent", limit: 5 })
 ```
 
-`producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` also accept an optional `after` cursor. Pass the `pageInfo.endCursor` from the previous result to read the next page:
+`producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` also accept an optional `after` cursor. When a result has more pages, the tool output ends with a `Next page cursor:` line carrying the `pageInfo.endCursor`; pass that value as `after` to read the next page:
 
 ```txt
-producthunt_get_posts({ date: "2026-06-01", limit: 20, after: "cursor-from-pageInfo-endCursor" })
+producthunt_get_posts({ date: "2026-06-01", limit: 20, after: "cursor-from-the-previous-page" })
 ```
+
+`producthunt_search_posts` pages over its ranked candidate pool, so keep `searchPool` at or below `limit` when paging. Full examples: [`docs/examples.md`](docs/examples.md).
 
 See [`docs/watchlist.md`](docs/watchlist.md) for when to use a watchlist vs a full digest or research pack.
 See [`docs/research-pack.md`](docs/research-pack.md) for when to prefer product cards over raw tool output.

@@ -1,5 +1,5 @@
 import type { AuthValidationResult, ProductHuntAuthDiagnostics } from "./auth-diagnostics.ts";
-import type { CommentSummary, PostCommentsResult, PostConnectionResult, PostDetails, PostListItem, ResearchTopicResult, ViewerResult, WatchlistEntry } from "./types.ts";
+import type { CommentSummary, PageInfo, PostCommentsResult, PostConnectionResult, PostDetails, PostListItem, ResearchTopicResult, ViewerResult, WatchlistEntry } from "./types.ts";
 import { formatProductCard, formatProductCards as formatProductCardsRaw } from "./product-card.ts";
 import { stripHtml, truncateSingleLine } from "./text.ts";
 import { displayProductHuntUrl } from "./urls.ts";
@@ -64,7 +64,7 @@ export function formatPostList(title: string, result: PostConnectionResult): str
   const lines = [`# ${title}`, ""];
   if (result.posts.length === 0) {
     lines.push("No Product Hunt posts found.");
-    return lines.join("\n");
+    return truncateMarkdown(lines.join("\n")) + formatPagination(result.pageInfo);
   }
 
   result.posts.forEach((post, index) => {
@@ -77,7 +77,7 @@ export function formatPostList(title: string, result: PostConnectionResult): str
   });
 
   lines.push(formatRateLimit(result.rateLimit));
-  return truncateMarkdown(lines.join("\n"));
+  return truncateMarkdown(lines.join("\n")) + formatPagination(result.pageInfo);
 }
 
 export function formatPostDetails(post: PostDetails): string {
@@ -100,7 +100,7 @@ export function formatComments(result: PostCommentsResult): string {
   const lines = [`# Comments: ${result.post.name}`, ""];
   if (!result.comments.length) {
     lines.push("No comments found.");
-    return lines.join("\n");
+    return truncateMarkdown(lines.join("\n")) + formatPagination(result.pageInfo);
   }
 
   result.comments.forEach((comment, index) => {
@@ -112,7 +112,7 @@ export function formatComments(result: PostCommentsResult): string {
   });
 
   lines.push(formatRateLimit(result.rateLimit));
-  return truncateMarkdown(lines.join("\n"));
+  return truncateMarkdown(lines.join("\n")) + formatPagination(result.pageInfo);
 }
 
 export function formatDigest(date: string, result: ResearchTopicResult | PostConnectionResult): string {
@@ -218,6 +218,12 @@ function formatPostHeadline(post: PostListItem): string {
 
 function formatMaker(maker: { name: string; username?: string | null }): string {
   return maker.username ? `${maker.name} (@${maker.username})` : maker.name;
+}
+
+function formatPagination(pageInfo: PageInfo | undefined): string {
+  const cursor = pageInfo?.endCursor;
+  if (!pageInfo?.hasNextPage || !cursor) return "";
+  return `\n\nNext page cursor: ${cursor}\nPass it as \`after\` to fetch the next page.`;
 }
 
 function formatRateLimit(rateLimit: { limit?: string; remaining?: string; reset?: string } | undefined): string {

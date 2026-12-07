@@ -113,6 +113,11 @@ test("producthunt_get_posts execute forwards after and surfaces the next endCurs
     assert.match(request.query, /query ProductHuntPosts\b/);
     assert.equal(request.variables.after, "posts-cursor-current");
     assert.equal(result.details.pageInfo?.endCursor, "posts-cursor-next");
+    assert.match(
+      result.content[0].text,
+      /Next page cursor: posts-cursor-next/,
+      "the model-visible content carries the cursor, not only details",
+    );
   });
 });
 
@@ -134,6 +139,7 @@ test("producthunt_search_posts execute forwards after to the ranked search pool"
     assert.equal(request.variables.after, "search-cursor-current");
     assert.deepEqual(result.details.posts.map((post) => post.slug), ["sample-launch"]);
     assert.equal(result.details.pageInfo?.endCursor, "search-cursor-next");
+    assert.match(result.content[0].text, /Next page cursor: search-cursor-next/);
   });
 });
 
@@ -154,6 +160,7 @@ test("producthunt_get_post_comments execute forwards after and surfaces the next
     assert.match(request.query, /query ProductHuntPostComments\b/);
     assert.equal(request.variables.after, "comments-cursor-current");
     assert.equal(result.details.pageInfo?.endCursor, "comments-cursor-next");
+    assert.match(result.content[0].text, /Next page cursor: comments-cursor-next/);
   });
 });
 
@@ -176,4 +183,56 @@ test("paginated tools send no after variable when no cursor is supplied", async 
   for (const request of requests) {
     assert.equal("after" in request.variables, false, "a cursorless call keeps after out of the GraphQL variables");
   }
+});
+
+const manyPostNodes = Array.from({ length: 400 }, (_, index) => ({
+  ...postNode,
+  id: `id-${index}`,
+  slug: `launch-${index}`,
+  name: `Product ${index}`,
+  tagline: "A tagline long enough to fill the truncation budget " + "x".repeat(120),
+}));
+
+test("the next page cursor survives content truncation", async () => {
+  const tools = await registeredTools();
+
+  await withMockedFetch(
+    async () =>
+      response({
+        data: {
+          posts: {
+            edges: manyPostNodes.map((node) => ({ node })),
+            pageInfo: { hasNextPage: true, endCursor: "cursor-after-truncation" },
+            totalCount: manyPostNodes.length,
+          },
+        },
+      }),
+    async () => {
+      const result = await tools.get("producthunt_get_posts").execute("call-6", { limit: 50 }, undefined);
+      assert.match(result.content[0].text, /\[Truncated:/, "this fixture really exceeds the output budget");
+      assert.match(result.content[0].text, /Next page cursor: cursor-after-truncation/);
+    },
+  );
+});
+
+test("an empty page still surfaces its next page cursor", async () => {
+  const tools = await registeredTools();
+
+  await withMockedFetch(
+    async () =>
+      response({
+        data: {
+          post: {
+            id: "id-sample",
+            slug: "sample-launch",
+            name: "Sample Launch",
+            comments: { edges: [], pageInfo: { hasNextPage: true, endCursor: "cursor-with-no-comments" }, totalCount: 0 },
+          },
+        },
+      }),
+    async () => {
+      const result = await tools.get("producthunt_get_post_comments").execute("call-7", { ref: "sample-launch" }, undefined);
+      assert.match(result.content[0].text, /Next page cursor: cursor-with-no-comments/);
+    },
+  );
 });

@@ -14,7 +14,7 @@ const emptyParameters = Type.Object({});
 const limit = Type.Optional(Type.Integer({ description: "Maximum items to return", minimum: 1, maximum: 50 }));
 
 const after = Type.Optional(
-  Type.String({ description: "Pagination cursor: pageInfo.endCursor from a previous result, to fetch the next page" }),
+  Type.String({ description: "Pagination cursor: the pageInfo.endCursor that the previous result of this same tool printed as 'Next page cursor', to fetch the next page" }),
 );
 
 const getPostsParameters = Type.Object({
