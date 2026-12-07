@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { formatComments, formatDigest, formatPostList, formatResearch, formatTopicWatchlist } = await import("../lib/format.ts");
+const { formatComments, formatDigest, formatPostList, formatProductCards, formatResearch, formatTopicWatchlist } = await import("../lib/format.ts");
 
 const post = {
   id: "1",
@@ -72,4 +72,55 @@ test("formatResearch includes topic watchlist section", () => {
   assert.match(markdown, /Comment signals/);
   assert.match(markdown, /I need pricing/);
   assert.match(markdown, /## Topic watchlist: AI/);
+});
+
+const rateLimit = { limit: "900", remaining: "850", reset: "1200" };
+const rateLimitLine = /Rate limit: 850\/900 remaining, reset 1200s/;
+
+test("formatDigest appends rate limit when present", () => {
+  const markdown = formatDigest("2026-06-01", { query: "2026-06-01", posts: [post], rateLimit });
+  assert.match(markdown, rateLimitLine);
+});
+
+test("formatDigest omits rate limit line when missing", () => {
+  const markdown = formatDigest("2026-06-01", { query: "2026-06-01", posts: [post] });
+  assert.doesNotMatch(markdown, /Rate limit:/);
+});
+
+test("formatResearch appends rate limit when present", () => {
+  const markdown = formatResearch({ query: "AI", posts: [post], rateLimit });
+  assert.match(markdown, rateLimitLine);
+});
+
+test("formatResearch appends rate limit even without posts", () => {
+  const markdown = formatResearch({ query: "AI", posts: [], rateLimit });
+  assert.match(markdown, /No matching posts found/);
+  assert.match(markdown, rateLimitLine);
+});
+
+test("formatResearch omits rate limit line when missing", () => {
+  const markdown = formatResearch({ query: "AI", posts: [post] });
+  assert.doesNotMatch(markdown, /Rate limit:/);
+});
+
+test("formatTopicWatchlist appends rate limit when present", () => {
+  const markdown = formatTopicWatchlist({ query: "AI", posts: [post], rateLimit });
+  assert.match(markdown, /## Topic watchlist: AI/);
+  assert.match(markdown, rateLimitLine);
+});
+
+test("formatTopicWatchlist omits rate limit line when missing", () => {
+  const markdown = formatTopicWatchlist({ query: "AI", posts: [post] });
+  assert.doesNotMatch(markdown, /Rate limit:/);
+});
+
+test("formatProductCards appends rate limit when present", () => {
+  const markdown = formatProductCards({ query: "AI", posts: [post], rateLimit });
+  assert.match(markdown, /AI Tool/);
+  assert.match(markdown, rateLimitLine);
+});
+
+test("formatProductCards omits rate limit line when missing", () => {
+  const markdown = formatProductCards({ query: "AI", posts: [post] });
+  assert.doesNotMatch(markdown, /Rate limit:/);
 });

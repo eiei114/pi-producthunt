@@ -116,7 +116,7 @@ export function formatComments(result: PostCommentsResult): string {
 }
 
 export function formatDigest(date: string, result: ResearchTopicResult | PostConnectionResult): string {
-  const posts = "query" in result ? result.posts : result.posts;
+  const posts = result.posts;
   const lines = [`# Product Hunt Digest ${date}`, ""];
   lines.push("## Top launches");
   posts.forEach((post, index) => {
@@ -137,6 +137,7 @@ export function formatDigest(date: string, result: ResearchTopicResult | PostCon
   lines.push("", "## Signals", "- AI:", "- DevTools:", "- Consumer:", "- Design:", "- Productivity:");
   lines.push("", "## User reactions", "- Praise:", "- Complaints:", "- Questions:", "- Pricing concerns:");
   lines.push("", formatWatchlistSection(deriveWatchlistEntries({ query: date, posts })));
+  lines.push(formatRateLimit(result.rateLimit));
   return truncateMarkdown(lines.join("\n"));
 }
 
@@ -150,6 +151,7 @@ export function formatResearch(result: ResearchTopicResult): string {
   if (!result.posts.length) {
     lines.push("No matching posts found in the current ranking pool.", "");
     lines.push(formatWatchlistSection([], result.query));
+    lines.push(formatRateLimit(result.rateLimit));
     return truncateMarkdown(lines.join("\n"));
   }
 
@@ -168,16 +170,17 @@ export function formatResearch(result: ResearchTopicResult): string {
 
   lines.push("## Synthesis prompts", "- Shared positioning pattern:", "- Repeated complaint:", "- Underserved user:", "- Follow-up searches:");
   lines.push("", formatWatchlistSection(deriveWatchlistEntries(result), result.query));
+  lines.push(formatRateLimit(result.rateLimit));
   return truncateMarkdown(lines.join("\n"));
 }
 
 export function formatTopicWatchlist(result: ResearchTopicResult, maxEntries?: number): string {
   const entries = deriveWatchlistEntries(result, maxEntries);
-  return truncateMarkdown(formatWatchlistSection(entries, result.query));
+  return truncateMarkdown(formatWatchlistSection(entries, result.query) + formatRateLimit(result.rateLimit));
 }
 
 export function formatProductCards(result: ResearchTopicResult): string {
-  return truncateMarkdown(formatProductCardsRaw(result));
+  return truncateMarkdown(formatProductCardsRaw(result) + formatRateLimit(result.rateLimit));
 }
 
 export function formatWatchlistSection(entries: WatchlistEntry[], query?: string): string {
