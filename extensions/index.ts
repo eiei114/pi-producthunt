@@ -13,18 +13,24 @@ const emptyParameters = Type.Object({});
 
 const limit = Type.Optional(Type.Integer({ description: "Maximum items to return", minimum: 1, maximum: 50 }));
 
+const after = Type.Optional(
+  Type.String({ description: "Pagination cursor: the pageInfo.endCursor that the previous result of this same tool printed as 'Next page cursor', to fetch the next page" }),
+);
+
 const getPostsParameters = Type.Object({
   date: Type.Optional(Type.String({ description: "UTC date in YYYY-MM-DD format" })),
   topic: Type.Optional(Type.String({ description: "Product Hunt topic slug" })),
   featured: Type.Optional(Type.Boolean({ description: "Whether to request featured posts" })),
   order: Type.Optional(StringEnum(["RANKING", "NEWEST"], { description: "Product Hunt posts order" })),
   limit,
+  after,
 });
 
 const searchPostsParameters = Type.Object({
   query: Type.String({ description: "Search keyword or phrase" }),
   limit,
   searchPool: Type.Optional(Type.Integer({ description: "Number of ranked posts to scan before filtering", minimum: 1, maximum: 100 })),
+  after,
 });
 
 const postRefParameters = Type.Object({
@@ -35,6 +41,7 @@ const commentsParameters = Type.Object({
   ref: Type.String({ description: "Product Hunt post slug, numeric ID, or Product Hunt post URL" }),
   limit,
   order: Type.Optional(StringEnum(["NEWEST"], { description: "Product Hunt comments order (NEWEST only; RANKING is not supported by the API)" })),
+  after,
 });
 
 const researchParameters = Type.Object({
