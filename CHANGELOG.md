@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.23] - 2026-12-07
+
+### Added
+
+- Expose pagination cursors on the agent tool surface: `producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` now declare an optional `after` string parameter, documented as the `pageInfo.endCursor` returned by the previous result, so agents can page through launch lists, ranked search pools and comments instead of guessing an undocumented field. The execute handlers already forwarded `after` to `lib/client.ts`, which stays unchanged, and cursorless calls behave exactly as before.
+
 ## [0.3.22] - 2026-12-07
 
 ### Fixed

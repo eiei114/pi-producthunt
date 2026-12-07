@@ -56,6 +56,16 @@ producthunt_research_product_cards({ query: "AI coding agent", limit: 5, searchP
 producthunt_digest({ limit: 10, commentsPerPost: 3 })
 ```
 
+`producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` accept an optional `after` cursor. Pass the `pageInfo.endCursor` from the previous result to read the next page:
+
+```txt
+producthunt_get_posts({ date: "2026-06-01", limit: 20 })
+producthunt_get_posts({ date: "2026-06-01", limit: 20, after: "endCursor-from-the-first-call" })
+producthunt_get_post_comments({ ref: "example-product-slug", limit: 20, after: "endCursor-from-the-first-call" })
+```
+
+The other tools return a single bounded result and take no cursor.
+
 ## Related docs
 
 - [`watchlist.md`](watchlist.md) — when to use watchlists vs digests
