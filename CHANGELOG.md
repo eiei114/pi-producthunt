@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.22] - 2026-12-07
+
+### Fixed
+
+- Show the Product Hunt rate-limit line in digest, research, topic-watchlist and product-card markdown outputs: `formatDigest`, `formatResearch`, `formatTopicWatchlist` and `formatProductCards` now append the same `Rate limit: remaining/limit remaining, reset Ns` line that `formatPostList` and `formatComments` already render, and still omit it when no rate limit is present. Also remove the dead `"query" in result` ternary in `formatDigest`.
+
 ## [0.3.21] - 2026-12-05
 
 ### Fixed
