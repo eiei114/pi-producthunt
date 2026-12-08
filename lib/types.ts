@@ -40,6 +40,7 @@ export interface PostDetails extends PostListItem {
   thumbnailUrl?: string | null;
   makers: MakerSummary[];
   user?: MakerSummary | null;
+  rateLimit?: RateLimitInfo;
 }
 
 export interface CommentSummary {

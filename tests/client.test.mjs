@@ -231,6 +231,51 @@ test("getPostComments maps post, comments, authors, replies, and pagination", as
   });
 });
 
+test("getPost preserves the rate limit from the GraphQL response", async () => {
+  let request;
+
+  await withMockedFetch(async (_url, init) => {
+    request = JSON.parse(init.body);
+    return new Response(
+      JSON.stringify({
+        data: {
+          post: {
+            id: "post-42",
+            slug: "calm-notes",
+            name: "Calm Notes",
+            tagline: "Notes that stay out of the way",
+            description: "A calm place for quick notes.",
+            website: "https://example.com/calm-notes",
+            thumbnail: { url: "https://example.com/calm-notes.png" },
+            topics: { edges: [{ node: { id: "topic-1", name: "Productivity", slug: "productivity" } }] },
+            makers: [{ id: "user-1", name: "Avery", username: "avery" }],
+            user: { id: "user-1", name: "Avery", username: "avery" },
+          },
+        },
+      }),
+      {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "x-rate-limit-limit": "900",
+          "x-rate-limit-remaining": "850",
+          "x-rate-limit-reset": "1200",
+        },
+      },
+    );
+  }, async () => {
+    const { getPost } = await import("../lib/client.ts");
+    const result = await getPost("calm-notes", { token: "test-token" });
+
+    assert.match(request.query, /query ProductHuntPost\b/);
+    assert.equal(result.slug, "calm-notes");
+    assert.equal(result.name, "Calm Notes");
+    assert.equal(result.description, "A calm place for quick notes.");
+    assert.deepEqual(result.makers, [{ id: "user-1", name: "Avery", username: "avery" }]);
+    assert.deepEqual(result.rateLimit, { limit: "900", remaining: "850", reset: "1200" });
+  });
+});
+
 test("getPostComments reports a missing post", async () => {
   await withMockedFetch(async () => response({ data: { post: null } }), async () => {
     const { getPostComments } = await import("../lib/client.ts");
