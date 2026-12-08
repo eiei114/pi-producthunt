@@ -158,7 +158,7 @@ export async function getPost(ref: string, options: ProductHuntClientOptions = {
     options,
   );
   if (!result.data.post) throw new Error("Product Hunt post not found.");
-  return cleanPostDetails(result.data.post);
+  return { ...cleanPostDetails(result.data.post), rateLimit: result.rateLimit };
 }
 
 export async function getPostComments(

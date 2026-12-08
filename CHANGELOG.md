@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.24] - 2026-12-08
+
+### Fixed
+
+- Preserve Product Hunt rate-limit metadata in single-post lookups: `getPost()` now returns the `rateLimit` from the GraphQL response alongside the post details, matching `getPosts`, `searchPosts`, `getPostComments`, `researchTopic` and `getViewer`, so `producthunt_get_post` tool details and `/producthunt:post` callers no longer lose it. `PostDetails` gains an optional `rateLimit` field; the markdown output of `formatPostDetails` is unchanged.
+
 ## [0.3.23] - 2026-12-07
 
 ### Added
