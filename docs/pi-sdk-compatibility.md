@@ -1,11 +1,11 @@
-## Pi SDK 1.6.0 compatibility
+## Pi SDK 1.7.0 compatibility
 
 This package is verified against the frozen Pi SDK versions:
 
-- `@earendil-works/pi-agent-core`: `1.6.0`
-- `@earendil-works/pi-ai`: `1.6.0`
-- `@earendil-works/pi-coding-agent`: `1.6.0`
-- `@earendil-works/pi-tui`: `1.6.0`
+- `@earendil-works/pi-agent-core`: `1.7.0`
+- `@earendil-works/pi-ai`: `1.7.0`
+- `@earendil-works/pi-coding-agent`: `1.7.0`
+- `@earendil-works/pi-tui`: `1.7.0`
 
 These are exact development/test pins. Public peer dependency ranges remain
 `*`, preserving the package's existing install compatibility policy.
@@ -20,6 +20,14 @@ merged at `4b0554151161eae665aa2cdc845a2d7df40e4781`) documents Pi 1.2.0's
 This extension does not register that event, so no API migration is needed.
 The other startup/theme changes noted by the baseline do not affect this
 package's APIs.
+
+The [Pi 1.7.0 release notes](https://github.com/earendil-works/pi/releases/tag/v1.7.0)
+list one breaking change: install telemetry reporting is removed, including the
+`enableInstallTelemetry` setting (`SettingsManager.getEnableInstallTelemetry()` /
+`setEnableInstallTelemetry()`) and `PI_TELEMETRY`. This package never reads or
+sets those APIs or the variable, so no migration is needed. The other 1.7.0
+changes (terminal session resume, codemode image generation, provider catalog
+updates, TUI fixes) do not affect the extension APIs used here.
 
 The [Pi 1.6.0 release notes](https://github.com/earendil-works/pi/releases/tag/v1.6.0)
 change extension components so `render()` returns `readonly string[]` and
