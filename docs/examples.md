@@ -56,6 +56,21 @@ producthunt_research_product_cards({ query: "AI coding agent", limit: 5, searchP
 producthunt_digest({ limit: 10, commentsPerPost: 3 })
 ```
 
+`producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` accept an optional `after` cursor. When a result has more pages, the tool output ends with a `Next page cursor:` line carrying the `pageInfo.endCursor`; pass that value as `after` to read the next page:
+
+```txt
+producthunt_get_posts({ date: "2026-06-01", limit: 20 })
+producthunt_get_posts({ date: "2026-06-01", limit: 20, after: "endCursor-from-the-first-call" })
+producthunt_get_post_comments({ ref: "example-product-slug", limit: 20 })
+producthunt_get_post_comments({ ref: "example-product-slug", limit: 20, after: "endCursor-from-the-first-comments-call" })
+producthunt_search_posts({ query: "AI coding agent", limit: 10, searchPool: 10 })
+producthunt_search_posts({ query: "AI coding agent", limit: 10, searchPool: 10, after: "endCursor-from-the-first-search-call" })
+```
+
+Each cursor belongs to the tool that produced it: a comments cursor continues `post.comments`, a posts or search cursor continues the `posts` connection.
+
+`producthunt_search_posts` pages over its ranked candidate pool, not over the filtered matches: `after` continues the pool page, and only up to `limit` matches are kept from each pool page. Keep `searchPool` at or below `limit` when paging so no match inside a pool page is dropped, and note that a page with no kept matches can still carry a next page cursor.
+
 ## Related docs
 
 - [`watchlist.md`](watchlist.md) — when to use watchlists vs digests

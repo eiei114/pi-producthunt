@@ -6,11 +6,29 @@ This project follows semantic versioning.
 
 ## Unreleased
 
-## [0.3.22] - 2026-12-05
+## [0.3.25] - 2026-12-10
 
 ### Fixed
 
 - Bound Product Hunt GraphQL requests with a deadline: `executeProductHuntGraphQL` now races the whole call — the `fetch` wait and the body read — against `PRODUCTHUNT_REQUEST_TIMEOUT_MS` (15 s), combined with any caller signal through `AbortSignal.any`. An endpoint that accepts the connection and then stalls fails with `Product Hunt request timed out after 15000ms` instead of hanging `/producthunt:status`, `research` and `digest` with no output, and keeps the status and rate-limit fields when the response headers already arrived. A caller-provided abort still wins and keeps its own reason.
+
+## [0.3.24] - 2026-12-08
+
+### Fixed
+
+- Preserve Product Hunt rate-limit metadata in single-post lookups: `getPost()` now returns the `rateLimit` from the GraphQL response alongside the post details, matching `getPosts`, `searchPosts`, `getPostComments`, `researchTopic` and `getViewer`, so `producthunt_get_post` tool details and `/producthunt:post` callers no longer lose it. `PostDetails` gains an optional `rateLimit` field; the markdown output of `formatPostDetails` is unchanged.
+
+## [0.3.23] - 2026-12-07
+
+### Added
+
+- Expose pagination cursors on the agent tool surface: `producthunt_get_posts`, `producthunt_search_posts` and `producthunt_get_post_comments` now declare an optional `after` string parameter, documented as the `pageInfo.endCursor` returned by the previous result, so agents can page through launch lists, ranked search pools and comments instead of guessing an undocumented field. Post lists and comment lists also print that cursor as a `Next page cursor:` line in the model-visible tool output, after truncation, so the value survives both truncation and serializers that forward only tool content; the empty-result paths print it too. The execute handlers already forwarded `after` to `lib/client.ts`, which stays unchanged, and cursorless calls behave exactly as before.
+
+## [0.3.22] - 2026-12-07
+
+### Fixed
+
+- Show the Product Hunt rate-limit line in digest, research, topic-watchlist and product-card markdown outputs: `formatDigest`, `formatResearch`, `formatTopicWatchlist` and `formatProductCards` now append the same `Rate limit: remaining/limit remaining, reset Ns` line that `formatPostList` and `formatComments` already render, and still omit it when no rate limit is present. Also remove the dead `"query" in result` ternary in `formatDigest`.
 
 ## [0.3.21] - 2026-12-05
 
