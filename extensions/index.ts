@@ -208,6 +208,12 @@ function registerCommands(pi: ExtensionAPI) {
   pi.registerCommand("producthunt:login", {
     description: "Enter and store Product Hunt access token via Pi UI",
     handler: async (_args, ctx) => {
+      if (!ctx.hasUI) {
+        await runCommand(pi, ctx, "login", async () => {
+          throw new Error(`producthunt:login requires interactive input. Set ${PRODUCTHUNT_TOKEN_ENV} instead.`);
+        });
+        return;
+      }
       const entered = await ctx.ui.input("Product Hunt access token:", "paste access token here");
       const accessToken = String(entered ?? "").trim();
       if (!accessToken) {

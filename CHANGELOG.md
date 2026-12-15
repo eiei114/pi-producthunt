@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.27] - 2026-12-16
+
+### Fixed
+
+- Guard `/producthunt:login` when the host has no interactive UI. It now reports `Product Hunt error: producthunt:login requires interactive input. Set PRODUCTHUNT_ACCESS_TOKEN instead.` through the same command error path as the other commands instead of calling `ctx.ui.input` and silently ending. Interactive hosts keep the existing input, trim, save and notice flow unchanged, and the `PRODUCTHUNT_ACCESS_TOKEN` environment path is untouched. Add `tests/command-login-headless.test.mjs` to pin both branches with a fake ExtensionAPI and an isolated auth directory.
+
 ## [0.3.26] - 2026-12-10
 
 ### Removed

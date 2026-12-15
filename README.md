@@ -39,7 +39,7 @@ pi install npm:pi-producthunt
 Pin a specific version when you want reproducible installs:
 
 ```bash
-pi install npm:pi-producthunt@0.3.26
+pi install npm:pi-producthunt@0.3.27
 ```
 
 Install into the current project instead of your user Pi settings:
@@ -113,6 +113,8 @@ Use the interactive login command:
 ```txt
 /producthunt:login
 ```
+
+`/producthunt:login` needs an interactive Pi UI. In a headless or scripted host it does not prompt or store a token; it reports `Product Hunt error: producthunt:login requires interactive input. Set PRODUCTHUNT_ACCESS_TOKEN instead.` Set the `PRODUCTHUNT_ACCESS_TOKEN` environment variable in those hosts instead.
 
 Remove the stored token with:
 
