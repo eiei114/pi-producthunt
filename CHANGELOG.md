@@ -6,6 +6,12 @@ This project follows semantic versioning.
 
 ## Unreleased
 
+## [0.3.28] - 2026-12-29
+
+### Changed
+
+- Dependabot: chore(deps-dev): bump @types/node from 26.6.11 to 26.6.12 in the npm-dependencies group across 1 directory (#112).
+
 ## [0.3.27] - 2026-12-16
 
 ### Fixed
